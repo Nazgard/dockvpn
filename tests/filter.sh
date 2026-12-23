@@ -25,9 +25,11 @@ DISABLE_TORRENT_BLOCK=0
 check_enabled
 DISABLE_TORRENT_BLOCK=1
 [ -z "$( . ./bin/bittorrent.sh )" ]
-DISABLE_TORRENT_BLOCK=0
-export MOCK_STATUS=1
-if . ./bin/bittorrent.sh >/dev/null; then
-    echo "Filter failure was ignored" >&2
+# Run the expected failure in a separate shell so dash's errexit
+# cannot terminate the test itself.
+status=0
+DISABLE_TORRENT_BLOCK=0 MOCK_STATUS=42 sh -ec '. ./bin/bittorrent.sh; exit 0' >/dev/null || status=$?
+if [ "$status" -ne 42 ]; then
+    echo "Expected iptables-restore failure (42), got $status" >&2
     exit 1
 fi
