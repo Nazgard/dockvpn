@@ -3,7 +3,19 @@
 **the original project - [jpetazzo/dockvpn](https://github.com/jpetazzo/dockvpn)** and it has its own [automatic build on dockerhub](https://hub.docker.com/r/jpetazzo/dockvpn/).
 
 
-Quick instructions:
+## Docker Hub releases
+
+After a successful build on `master`, GitHub Actions publishes
+`nazgard/dockvpn:latest`, `:master` and `:sha-<full commit SHA>`.
+Git tags publish the version and commit tags. Pull requests only run tests
+and build the image. To retry a release, run the **build** workflow on
+`master` from the Actions tab.
+
+Maintainers must set the repository Actions secret `DOCKER_HUB_TOKEN` to a
+Docker Hub access token for `nazgard` with Read & Write permissions.
+The optional `PKG_TOKEN` enables a GHCR mirror after Docker Hub publication.
+
+## Quick instructions
 
 ```bash
 docker build -t nazgard/dockvpn:local .
