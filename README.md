@@ -6,16 +6,29 @@
 Quick instructions:
 
 ```bash
-CID=$(docker run -d --privileged -p 1194:1194/udp -p 443:443/tcp nazgard/dockvpn:1.0)
-docker run -t -i -p 8080:8080 --volumes-from $CID nazgard/dockvpn:1.0 serveconfig
+docker build -t nazgard/dockvpn:local .
+CID=$(docker run -d --privileged -p 1194:1194/udp -p 443:443/tcp nazgard/dockvpn:local)
+docker run -t -i -p 8080:8080 --volumes-from $CID nazgard/dockvpn:local serveconfig
 ```
 
 Or run without logs:
 
 ```bash
-CID=$(docker run -d --privileged -p 1194:1194/udp -p 443:443/tcp -e "DISABLE_LOGS=1" --log-driver none umputun/dockvpn)
-docker run -t -i -p 8080:8080 -e "DISABLE_LOGS=1" --log-driver none --volumes-from $CID umputun/dockvpn serveconfig
+CID=$(docker run -d --privileged -p 1194:1194/udp -p 443:443/tcp -e "DISABLE_LOGS=1" --log-driver none nazgard/dockvpn:local)
+docker run -t -i -p 8080:8080 -e "DISABLE_LOGS=1" --log-driver none --volumes-from $CID nazgard/dockvpn:local serveconfig
 ```
+
+The server blocks common BitTorrent traffic by default. To disable filtering,
+add `-e DISABLE_TORRENT_BLOCK=1` before the image name in the server command
+and recreate the container with your existing configuration volume.
+
+The filter checks forwarded IPv4 traffic from `tun+` to `eth0`. It blocks TCP
+and UDP destination ports 6881–6889, 6969 and 51413, including unrelated
+services on those ports. It also checks for BitTorrent, tracker and DHT
+signatures. Encrypted or fragmented traffic can evade these checks.
+If the host kernel lacks required iptables matches such as `xt_string`,
+startup fails before OpenVPN starts. Inspect counters with
+`docker exec "$CID" iptables -nvL VPN_BT`.
 
 Download file with `curl`:
 ```bash

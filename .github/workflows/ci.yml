@@ -10,6 +10,9 @@ jobs:
     - name: check out code
       uses: actions/checkout@v2
 
+    - name: test BitTorrent filter defaults and opt-out
+      run: sh tests/filter.sh
+
     - name: set up QEMU
       uses: docker/setup-qemu-action@v1
 
