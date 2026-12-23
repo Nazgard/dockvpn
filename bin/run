@@ -103,6 +103,7 @@ Content-Length: `wc -c client.ovpn`
 EOF
 
 iptables -t nat -A POSTROUTING -s 192.168.255.0/24 -o eth0 -j MASQUERADE
+. /usr/local/sbin/bittorrent.sh
 
 touch tcp443.log udp1194.log http8080.log
 
