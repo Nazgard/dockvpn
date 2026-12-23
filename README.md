@@ -1,34 +1,36 @@
 # OpenVPN for Docker
 
-**the original project - [jpetazzo/dockvpn](https://github.com/jpetazzo/dockvpn)** and it has its own [automatic build on dockerhub](https://hub.docker.com/r/jpetazzo/dockvpn/).
+## Quick start
 
-
-## Docker Hub releases
-
-After a successful build on `master`, GitHub Actions publishes
-`nazgard/dockvpn:latest`, `:master` and `:sha-<full commit SHA>`.
-Git tags publish the version and commit tags. Pull requests only run tests
-and build the image. To retry a release, run the **build** workflow on
-`master` from the Actions tab.
-
-Maintainers must set the repository Actions secret `DOCKER_HUB_TOKEN` to a
-Docker Hub access token for `nazgard` with Read & Write permissions.
-The optional `PKG_TOKEN` enables a GHCR mirror after Docker Hub publication.
-
-## Quick instructions
+Run the [published Docker Hub image](https://hub.docker.com/r/nazgard/dockvpn)
+on your VPN server. Docker downloads the image automatically on first use.
 
 ```bash
-docker build -t nazgard/dockvpn:local .
-CID=$(docker run -d --privileged -p 1194:1194/udp -p 443:443/tcp nazgard/dockvpn:local)
-docker run -t -i -p 8080:8080 --volumes-from $CID nazgard/dockvpn:local serveconfig
+docker run -d --name dockvpn --privileged \
+  -p 1194:1194/udp -p 443:443/tcp \
+  nazgard/dockvpn:latest
 ```
 
-Or run without logs:
+Initial key generation can take a few minutes. Check progress with
+`docker logs dockvpn`. Once OpenVPN has started, copy the client profile
+on the server:
 
 ```bash
-CID=$(docker run -d --privileged -p 1194:1194/udp -p 443:443/tcp -e "DISABLE_LOGS=1" --log-driver none nazgard/dockvpn:local)
-docker run -t -i -p 8080:8080 -e "DISABLE_LOGS=1" --log-driver none --volumes-from $CID nazgard/dockvpn:local serveconfig
+docker cp dockvpn:/etc/openvpn/client.ovpn "$HOME/openvpn.ovpn"
+chmod 600 "$HOME/openvpn.ovpn"
 ```
+
+Transfer the file securely to your device and import it into OpenVPN.
+The profile contains a private key. Keep it confidential.
+
+Use `docker start dockvpn` to restart a stopped container with the same keys.
+To update the cached image, run `docker pull nazgard/dockvpn:latest`.
+Pulling an image leaves the running container unchanged.
+
+## Server options
+
+To disable logging, add `-e DISABLE_LOGS=1 --log-driver none` before
+`nazgard/dockvpn:latest` in the command above.
 
 The server blocks common BitTorrent traffic by default. To disable filtering,
 add `-e DISABLE_TORRENT_BLOCK=1` before the image name in the server command
@@ -40,38 +42,7 @@ services on those ports. It also checks for BitTorrent, tracker and DHT
 signatures. Encrypted or fragmented traffic can evade these checks.
 If the host kernel lacks required iptables matches such as `xt_string`,
 startup fails before OpenVPN starts. Inspect counters with
-`docker exec "$CID" iptables -nvL VPN_BT`.
-
-Download file with `curl`:
-```bash
-curl -k https://[SERVER_IP]:8080/ > ~/openvpn.ovpn
-```
-
-Now download the file located at the indicated URL. You will get a
-certificate warning, since the connection is done over SSL, but we are
-using a self-signed certificate. After downloading the configuration,
-stop the `serveconfig` container. You can restart it later if you need
-to re-download the configuration, or to download it to multiple devices.
-
-The file can be used immediately as an OpenVPN profile. It embeds all the
-required configuration and credentials. It has been tested successfully on
-Linux, Windows, and Android clients. If you can test it on OS X and iPhone,
-let me know!
-
-**Note:** there is a [bug in the Android Download Manager](
-http://code.google.com/p/android/issues/detail?id=3492) which prevents
-downloading files from untrusted SSL servers; and in that case, our
-self-signed certificate means that our server is untrusted. If you
-try to download with the default browser on your Android device,
-it will show the download as "in progress" but it will remain stuck.
-You can download it with Firefox; or you can transfer it with another
-way: Dropbox, USB, micro-SD card...
-
-If you reboot the server (or stop the container) and you `docker run`
-again, you will create a new service (with a new configuration) and
-you will have to re-download the configuration file. However, you can
-use `docker start` to restart the service without touching the configuration.
-
+`docker exec dockvpn iptables -nvL VPN_BT`.
 
 ## How does it work?
 
@@ -135,3 +106,17 @@ generate a new client key each time the `serveconfig` command is
 called. The command could even take the client CN as argument, and
 another `revoke` command could be used to revoke previously issued
 keys.
+
+## Docker Hub releases
+
+After a successful build on `master`, GitHub Actions publishes
+`nazgard/dockvpn:latest`, `:master` and `:sha-<full commit SHA>`.
+Git tags publish the version and commit tags. Pull requests only run tests
+and build the image. To retry a release, run the **build** workflow on
+`master` from the Actions tab.
+
+In the GitHub environment `DOCKER_HUB_TOKEN`, set the secret of the same
+name to a Docker Hub token for `nazgard` with Read & Write permissions.
+The optional `PKG_TOKEN` enables a GHCR mirror after Docker Hub publication.
+
+Based on [jpetazzo/dockvpn](https://github.com/jpetazzo/dockvpn).
